@@ -1,0 +1,9 @@
+.mljs .mljs-search input[type="text"],
+.mljs .mljs-search input[type="search"] { margin: 0 6px 6px 0; }
+.mljs .mljs-search select { margin: 0 6px 6px 0; max-width: 220px; }
+.mljs .mljs-table { margin-top: 12px; }
+.mljs .mljs-table td, .mljs .mljs-table th { vertical-align: top; }
+.mljs .mljs-locked { color: #646970; font-family: monospace; }
+.mljs .mljs-count { font-weight: 600; margin-top: 16px; }
+.mljs .mljs-pager { margin-top: 12px; }
+.mljs .mljs-account th { width: 220px; }
