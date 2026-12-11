@@ -46,6 +46,43 @@ class MLJS_API {
 	 * @return array|WP_Error
 	 */
 	public static function get( $path, $query = array(), $key = null ) {
+		return self::request( 'GET', $path, $query, $key );
+	}
+
+	/**
+	 * POST an API path (email unlock). Returns the decoded "data" (and "meta") or a WP_Error.
+	 *
+	 * @param string $path Path such as "/contacts/12/unlock".
+	 * @return array|WP_Error
+	 */
+	public static function post( $path ) {
+		return self::request( 'POST', $path, array(), null );
+	}
+
+	/**
+	 * The /me response for this page load (plan, exports left, unlock availability), or null.
+	 *
+	 * @return array|null
+	 */
+	public static function me() {
+		static $me = false;
+		if ( false === $me ) {
+			$r  = self::get( '/me' );
+			$me = is_wp_error( $r ) || ! is_array( $r['data'] ) ? null : $r['data'];
+		}
+		return $me;
+	}
+
+	/**
+	 * Send a request to the Media List API.
+	 *
+	 * @param string $method GET or POST.
+	 * @param string $path   Path.
+	 * @param array  $query  Query arguments.
+	 * @param string $key    Optional key (defaults to the saved one).
+	 * @return array|WP_Error
+	 */
+	private static function request( $method, $path, $query, $key ) {
 		$key = null === $key ? self::key() : $key;
 		if ( '' === $key ) {
 			return new WP_Error( 'mljs_no_key', __( 'Add your Media List API key under Media List > Settings.', 'media-list-journalist-search' ) );
@@ -59,9 +96,10 @@ class MLJS_API {
 		);
 		$url   = self::BASE . $path . ( $query ? '?' . http_build_query( $query, '', '&', PHP_QUERY_RFC3986 ) : '' );
 
-		$response = wp_remote_get(
+		$response = wp_remote_request(
 			$url,
 			array(
+				'method'      => $method,
 				'timeout'     => self::TIMEOUT,
 				'redirection' => 0,
 				'headers'     => array(
@@ -82,12 +120,21 @@ class MLJS_API {
 		if ( 200 !== $code ) {
 			$messages = array(
 				401 => __( 'Media List did not accept this API key. Check it under Media List > Settings.', 'media-list-journalist-search' ),
-				403 => __( 'API access is not enabled for this Media List account. API keys come with paid plans; request one at medialist.com/developers.', 'media-list-journalist-search' ),
+				403 => __( 'API access needs an active paid Media List plan. Create a key under API keys in your Media List dashboard.', 'media-list-journalist-search' ),
+				402 => __( 'No exports left on your Media List plan right now.', 'media-list-journalist-search' ),
 				404 => __( 'Not found in your Media List account.', 'media-list-journalist-search' ),
 				429 => __( 'Media List rate limit reached. Try again in a minute.', 'media-list-journalist-search' ),
 			);
-			$message  = isset( $messages[ $code ] ) ? $messages[ $code ] : __( 'Media List request failed. Please try again shortly.', 'media-list-journalist-search' );
-			return new WP_Error( 'mljs_api_' . $code, $message );
+			$message = isset( $messages[ $code ] ) ? $messages[ $code ] : __( 'Media List request failed. Please try again shortly.', 'media-list-journalist-search' );
+			// Validation and unlock errors say what to do; show Media List's message instead of the generic one.
+			$api_code = is_array( $body ) && isset( $body['error']['code'] ) ? (string) $body['error']['code'] : '';
+			$api_msg  = is_array( $body ) && isset( $body['error']['message'] ) && is_string( $body['error']['message'] ) ? $body['error']['message'] : '';
+			if ( 'filter_required' === $api_code ) {
+				$message = __( 'Add a keyword, title, outlet, city, US state or topic to narrow the search.', 'media-list-journalist-search' );
+			} elseif ( '' !== $api_msg && ( in_array( $code, array( 400, 402, 422 ), true ) || 0 === strpos( $api_code, 'unlock_' ) || 'contact_not_found' === $api_code ) ) {
+				$message = $api_msg;
+			}
+			return new WP_Error( 'mljs_api_' . $code, $message, array( 'code' => $api_code, 'api_message' => $api_msg ) );
 		}
 
 		if ( ! is_array( $body ) || ! array_key_exists( 'data', $body ) ) {

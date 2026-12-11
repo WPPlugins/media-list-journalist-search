@@ -11,3 +11,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 delete_option( 'mljs_api_key' );
 delete_transient( 'mljs_facets' );
+delete_option( 'mljs_unlock_cap' );

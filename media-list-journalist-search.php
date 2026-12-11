@@ -3,7 +3,7 @@
  * Plugin Name:       Media List Journalist Search
  * Plugin URI:        https://medialist.com/developers
  * Description:       Search journalists, editors, producers, podcast hosts and creators from your Media List account, and browse your saved lists, right inside WordPress.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Media List
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MLJS_VERSION', '1.0.0' );
+define( 'MLJS_VERSION', '1.1.0' );
 define( 'MLJS_FILE', __FILE__ );
 define( 'MLJS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MLJS_URL', plugin_dir_url( __FILE__ ) );
